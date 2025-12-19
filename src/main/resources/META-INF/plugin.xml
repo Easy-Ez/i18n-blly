@@ -10,6 +10,22 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow factoryClass="com.github.easyez.i18nblly.toolWindow.MyToolWindowFactory" id="MyToolWindow"/>
-        <postStartupActivity implementation="com.github.easyez.i18nblly.startup.MyProjectActivity" />
+        <postStartupActivity implementation="com.github.easyez.i18nblly.startup.MyProjectActivity"/>
+
+        <projectConfigurable instance="com.github.easyez.i18nblly.settings.I18nConfigurable"
+                             id="com.github.easyez.i18nblly.settings.I18nConfigurable"
+                             displayName="I18n-Blly"
+                             parentId="tools"/>
     </extensions>
+    <actions>
+        <group id="I18nPlugin.TopMenu" text="I18n Tools" description="I18n helper tools" popup="true">
+            <add-to-group group-id="MainMenu" anchor="last"/>
+
+            <action id="I18nPlugin.Sync"
+                    class="com.github.easyez.i18nblly.actions.SyncI18nAction"
+                    text="Sync Translations"
+                    description="Download translation json from server">
+            </action>
+        </group>
+    </actions>
 </idea-plugin>
