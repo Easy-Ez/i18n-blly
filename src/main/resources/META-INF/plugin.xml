@@ -25,6 +25,8 @@
 
         <psi.referenceContributor language="JavaScript"
                                   implementation="com.github.easyez.i18nblly.references.I18nReferenceContributor"/>
+
+        <searchEverywhereContributor implementation="com.github.easyez.i18nblly.search.I18nSearchEverywhereContributorFactory"/>
     </extensions>
     <actions>
         <group id="I18nPlugin.TopMenu" text="I18n Tools" description="I18n helper tools" popup="true">

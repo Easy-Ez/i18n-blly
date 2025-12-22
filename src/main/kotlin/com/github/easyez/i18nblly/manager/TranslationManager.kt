@@ -2,9 +2,7 @@ package com.github.easyez.i18nblly.manager
 
 import com.github.easyez.i18nblly.client.I18nClient
 import com.github.easyez.i18nblly.settings.I18nSettingsState
-import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
@@ -98,6 +96,11 @@ class TranslationManager(private val project: Project) {
     fun getTranslation(key: String, lang: String? = null): String? {
         val targetLang = lang ?: I18nSettingsState.getInstance(project).state.selectedLanguage
         return memoryCache[targetLang]?.get(key)
+    }
+
+    fun getAllTranslations(lang: String? = null): Map<String, String> {
+        val targetLang = lang ?: I18nSettingsState.getInstance(project).state.selectedLanguage
+        return memoryCache[targetLang] ?: emptyMap()
     }
 
     companion object {
