@@ -103,6 +103,31 @@ class TranslationManager(private val project: Project) {
         return memoryCache[targetLang] ?: emptyMap()
     }
 
+    fun updateTranslation(key: String, content: String, lang: String? = null) {
+        val settings = I18nSettingsState.getInstance(project).state
+        val targetLang = lang ?: settings.selectedLanguage
+        if (targetLang.isEmpty()) return
+
+        // 1. 更新内存缓存
+        val currentTranslations = memoryCache[targetLang]?.toMutableMap() ?: mutableMapOf()
+        currentTranslations[key] = content
+        val newMemoryCache = memoryCache.toMutableMap()
+        newMemoryCache[targetLang] = currentTranslations
+        memoryCache = newMemoryCache
+
+        // 2. 更新磁盘缓存
+        val file = File(cacheDir, "$targetLang.json")
+        try {
+            if (!cacheDir.exists()) cacheDir.mkdirs()
+            FileUtil.writeToFile(file, gson.toJson(currentTranslations))
+        } catch (e: Exception) {
+            // Log error
+        }
+
+        // 3. 远端同步预留
+        // TODO: I18nClient.updateResource(settings.variantId, key, content, targetLang)
+    }
+
     companion object {
         fun getInstance(project: Project): TranslationManager = project.getService(TranslationManager::class.java)
     }
