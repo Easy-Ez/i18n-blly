@@ -58,13 +58,19 @@ data class VariantResponse(
 )
 
 data class VariantData(
-    val variants: List<I18nVariant>
+    val variants: List<I18nVariant>,
+    val releases: List<I18nRelease>? = null
 )
 
 data class I18nVariant(
     @SerializedName("variant_id") val variantId: String,
     @SerializedName("variant_name") val variantName: String,
     @SerializedName("project_code") val projectCode: String
+)
+
+data class I18nRelease(
+    @SerializedName("release_id") val releaseId: String,
+    @SerializedName("variant_id") val variantId: String
 )
 
 // Resources

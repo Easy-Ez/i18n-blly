@@ -5,6 +5,9 @@
     <vendor>easy-ez</vendor>
 
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>JavaScript</depends>
+    <depends>com.intellij.modules.json</depends>
 
     <resource-bundle>messages.MyBundle</resource-bundle>
 
@@ -16,6 +19,12 @@
                              id="com.github.easyez.i18nblly.settings.I18nConfigurable"
                              displayName="I18n-Blly"
                              parentId="tools"/>
+
+        <codeInsight.inlayProvider language="JavaScript"
+                                   implementationClass="com.github.easyez.i18nblly.hints.I18nInlayHintsProvider"/>
+
+        <psi.referenceContributor language="JavaScript"
+                                  implementation="com.github.easyez.i18nblly.references.I18nReferenceContributor"/>
     </extensions>
     <actions>
         <group id="I18nPlugin.TopMenu" text="I18n Tools" description="I18n helper tools" popup="true">
