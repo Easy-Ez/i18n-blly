@@ -4,9 +4,8 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.ComboboxSpeedSearch
 import com.intellij.ui.JBIntSpinner
 import com.intellij.ui.components.JBLabel
-import com.intellij.util.ui.FormBuilder
-import com.intellij.util.ui.UIUtil
-import java.awt.FlowLayout
+import com.intellij.ui.dsl.builder.Align
+import com.intellij.ui.dsl.builder.panel
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.JSpinner
@@ -23,18 +22,6 @@ class I18nSettingsComponent {
     private val thresholdSpinner = JBIntSpinner(60, 0, 100)
 
     init {
-        // 登录状态行：将 Label 和控件都放入同一个 Panel，这样就不会被 FormBuilder 的第一列撑开宽度
-        val loginRowPanel = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0))
-        val statusLabel = JBLabel("登录状态: ")
-        
-        val controlsPanel = JPanel(FlowLayout(FlowLayout.LEFT, 5, 0))
-        controlsPanel.add(loginStatusLabel)
-        controlsPanel.add(loginButton)
-        controlsPanel.add(logoutButton)
-        
-        loginRowPanel.add(statusLabel)
-        loginRowPanel.add(controlsPanel)
-
         // 设置 ComboBox 为不可编辑模式，仅允许下拉选择
         // 注意：非编辑模式下，IDEA 的 SpeedSearch 依然有效（选中下拉框后直接输入即可跳转）
         projectCombo.isEditable = false
@@ -53,16 +40,29 @@ class I18nSettingsComponent {
             it.columns = 3
         }
 
-        panel = FormBuilder.createFormBuilder()
-            .addComponent(loginRowPanel) // 使用 addComponent 而不是 addLabeledComponent，从而跳过第一列的对齐
-            .addSeparator()
-            .addLabeledComponent(JBLabel("选择项目 (Project): "), projectCombo)
-            .addLabeledComponent(JBLabel("选择变体 (Variant): "), variantCombo)
-            .addLabeledComponent(JBLabel("默认显示语言: "), languageCombo)
-            .addLabeledComponent(JBLabel("搜索匹配阈值 (%): "), thresholdSpinner)
-            .addTooltip("设置搜索文案时的模糊匹配精度。值越高越精准。")
-            .addComponentFillVertically(JPanel(), 0)
-            .panel
+        panel = panel {
+            row("登录状态:") {
+                cell(loginStatusLabel)
+                cell(loginButton)
+                cell(logoutButton)
+            }
+            
+            separator()
+            
+            row("选择项目 (Project):") {
+                cell(projectCombo).align(Align.FILL)
+            }
+            row("选择变体 (Variant):") {
+                cell(variantCombo).align(Align.FILL)
+            }
+            row("默认显示语言:") {
+                cell(languageCombo).align(Align.FILL)
+            }
+            row("搜索匹配阈值 (%):") {
+                cell(thresholdSpinner)
+                    .comment("设置搜索文案时的模糊匹配精度。值越高越精准。")
+            }
+        }
     }
 
     var projectId: String
