@@ -134,9 +134,9 @@ class I18nSearchEverywhereContributor(private val project: Project) : SearchEver
                 when (value) {
                     is I18nCodeResult -> {
                         append("${value.fileName}:${value.lineNumber}", SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
-                        // 暂时不显示原始文案内容
-//                        append("  ${value.content}", SimpleTextAttributes.REGULAR_ATTRIBUTES)
                         append("  (Key: ${value.key})", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                        //  原始文案内容可能特别长,我们只展示前 50 个字符, 剩余...
+                        append("  ${value.content.take(50)}...", SimpleTextAttributes.REGULAR_ATTRIBUTES)
                     }
                 }
             }
