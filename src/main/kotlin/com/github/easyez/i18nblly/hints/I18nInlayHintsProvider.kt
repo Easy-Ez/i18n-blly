@@ -12,10 +12,6 @@ import javax.swing.JPanel
 
 @Suppress("UnstableApiUsage")
 class I18nInlayHintsProvider : InlayHintsProvider<NoSettings> {
-    private val extractors = listOf(
-        TCallExtractor(),
-        TransComponentExtractor()
-    )
 
     override fun createConfigurable(settings: NoSettings): ImmediateConfigurable = object : ImmediateConfigurable {
         override fun createComponent(listener: ChangeListener): JComponent = JPanel()
@@ -36,10 +32,8 @@ class I18nInlayHintsProvider : InlayHintsProvider<NoSettings> {
         sink: InlayHintsSink
     ): InlayHintsCollector = object : FactoryInlayHintsCollector(editor) {
         override fun collect(element: PsiElement, editor: Editor, sink: InlayHintsSink): Boolean {
-            extractors.forEach { extractor ->
-                extractor.extract(element).forEach { result ->
-                    addHint(result.element, result.key, sink)
-                }
+            I18nKeyExtractorManager.extract(element).forEach { result ->
+                addHint(result.element, result.key, sink)
             }
             return true
         }

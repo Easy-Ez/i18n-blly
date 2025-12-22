@@ -1,9 +1,9 @@
 package com.github.easyez.i18nblly.references
 
+import com.github.easyez.i18nblly.hints.I18nKeyExtractorManager
 import com.github.easyez.i18nblly.settings.I18nSettingsState
 import com.intellij.json.psi.JsonFile
 import com.intellij.json.psi.JsonObject
-import com.intellij.lang.javascript.psi.JSCallExpression
 import com.intellij.lang.javascript.psi.JSLiteralExpression
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -13,28 +13,29 @@ import com.intellij.util.ProcessingContext
 class I18nReferenceContributor : PsiReferenceContributor() {
     override fun registerReferenceProviders(registrar: PsiReferenceRegistrar) {
         registrar.registerReferenceProvider(
-            com.intellij.patterns.PlatformPatterns.psiElement(JSLiteralExpression::class.java),
+            com.intellij.patterns.PlatformPatterns.psiElement(PsiElement::class.java),
             object : PsiReferenceProvider() {
                 override fun getReferencesByElement(
                     element: PsiElement,
                     context: ProcessingContext
                 ): Array<PsiReference> {
-                    val literal = element as JSLiteralExpression
-                    if (!literal.isQuotedLiteral) return PsiReference.EMPTY_ARRAY
+                    if (!isPossibleI18nElement(element)) return PsiReference.EMPTY_ARRAY
 
-                    // 检查是否在 t() 调用中
-                    val parent = element.parent?.parent // JSLiteralExpression -> JSArgumentList -> JSCallExpression
-                    if (parent is JSCallExpression) {
-                        val methodName = parent.methodExpression?.text
-                        if (methodName == "t" || methodName?.endsWith(".t") == true) {
-                            val key = literal.stringValue ?: return PsiReference.EMPTY_ARRAY
-                            return arrayOf(I18nReference(element, TextRange(1, element.textLength - 1), key))
-                        }
-                    }
-                    return PsiReference.EMPTY_ARRAY
+                    val results = I18nKeyExtractorManager.extract(element)
+                    if (results.isEmpty()) return PsiReference.EMPTY_ARRAY
+                    
+                    return results.map { 
+                        I18nReference(it.element, it.rangeInElement, it.key) 
+                    }.toTypedArray()
                 }
             }
         )
+    }
+
+    private fun isPossibleI18nElement(element: PsiElement): Boolean {
+        if (element is JSLiteralExpression) return true
+        val className = element.javaClass.name
+        return className.contains("XmlAttributeValue") && className.contains("javascript")
     }
 }
 
