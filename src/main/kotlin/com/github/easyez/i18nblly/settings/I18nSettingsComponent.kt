@@ -12,7 +12,7 @@ import javax.swing.JSpinner
 import javax.swing.text.NumberFormatter
 
 class I18nSettingsComponent {
-    val panel: JPanel
+    val mainPanel: JPanel
     private val projectCombo = ComboBox<String>()
     private val variantCombo = ComboBox<String>()
     private val languageCombo = ComboBox<String>(arrayOf("zh-CN", "en-US", "zh-TW"))
@@ -40,7 +40,7 @@ class I18nSettingsComponent {
             it.columns = 3
         }
 
-        panel = panel {
+        mainPanel = panel {
             row("登录状态:") {
                 cell(loginStatusLabel)
                 cell(loginButton)

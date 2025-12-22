@@ -52,7 +52,7 @@ class I18nConfigurable(private val project: Project) : Configurable {
                 }
             })
         }
-        return mySettingsComponent!!.panel
+        return mySettingsComponent!!.mainPanel
     }
 
     private fun loadOptions() {
