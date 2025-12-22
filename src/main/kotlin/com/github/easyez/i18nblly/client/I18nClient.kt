@@ -64,7 +64,9 @@ object I18nClient {
 
     private fun Request.toCurl(): String {
         val command = StringBuilder("curl -X $method")
+        // filter Authorization header
         for (name in headers.names()) {
+            if (name == "Authorization") continue
             for (value in headers.values(name)) {
                 val escapedValue = value.replace("'", "'\\''")
                 command.append(" -H '$name: $escapedValue'")

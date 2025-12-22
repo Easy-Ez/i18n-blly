@@ -17,13 +17,8 @@ import java.util.concurrent.CompletableFuture
 import javax.swing.JComponent
 
 class I18nConfigurable(private val project: Project) : Configurable {
-
     private var mySettingsComponent: I18nSettingsComponent? = null
-    private var projectMap: Map<String, String> = emptyMap() // name to code
-    private var variantMap: Map<String, String> = emptyMap() // name to id
-    private var languageMap: Map<String, String> = emptyMap() // name to code
-    private var allLanguages: List<Language> = emptyList()
-    private var allProjects: List<I18nProject> = emptyList()
+    private var isRestoringState = false
 
     @Nls(capitalization = Nls.Capitalization.Title)
     override fun getDisplayName(): String = "I18n-Blly"
@@ -31,6 +26,13 @@ class I18nConfigurable(private val project: Project) : Configurable {
     override fun createComponent(): JComponent {
         mySettingsComponent = I18nSettingsComponent()
         updateLoginStatus()
+        
+        mySettingsComponent!!.setOnProjectSelected { option ->
+            if (isRestoringState) return@setOnProjectSelected
+            loadVariants(option.value)
+            updateLanguageListForProject()
+        }
+
         loadOptions() 
         mySettingsComponent!!.setOnLoginAction {
             LoginService.login(project) {
@@ -56,6 +58,7 @@ class I18nConfigurable(private val project: Project) : Configurable {
     }
 
     private fun loadOptions() {
+        isRestoringState = true
         ApplicationManager.getApplication().invokeLater {
             mySettingsComponent?.setLanguagesLoading(true)
             mySettingsComponent?.setProjectsLoading(true)
@@ -69,6 +72,7 @@ class I18nConfigurable(private val project: Project) : Configurable {
                         mySettingsComponent?.setLoginStatus(false)
                         mySettingsComponent?.setLanguagesLoading(false)
                         mySettingsComponent?.setProjectsLoading(false)
+                        isRestoringState = false
                     }
                     return
                 }
@@ -88,57 +92,40 @@ class I18nConfigurable(private val project: Project) : Configurable {
 
                 ApplicationManager.getApplication().invokeLater {
                     mySettingsComponent?.setLoginStatus(isLoggedIn)
+
                     val languages = langResp?.data?.languages
                     if (languages != null) {
-                        allLanguages = languages
+                        mySettingsComponent?.setAllLanguages(languages.map { I18nOption(it.name, it.code) })
                     }
 
                     val projects = projResp?.data?.projects
                     if (projects != null) {
-                        allProjects = projects
-                        projectMap = projects.associate { it.name to it.code }
-                        mySettingsComponent?.updateProjectList(projects.map { it.name })
+                        mySettingsComponent?.updateProjectList(projects.map { I18nProjectOption(it.name, it.code, it) })
                         
                         val settings = I18nSettingsState.getInstance(project).state
-                        var currentProjectCode = ""
                         if (settings.projectId.isNotEmpty()) {
-                            val projectName = projects.find { it.code == settings.projectId }?.name
-                            if (projectName != null) {
-                                mySettingsComponent?.projectId = projectName
-                                currentProjectCode = settings.projectId
-                                loadVariants(settings.projectId)
-                            }
-                        }
-
-                        if (currentProjectCode.isNotEmpty()) {
-                            updateLanguageListForProject(currentProjectCode)
+                            mySettingsComponent?.projectId = settings.projectId
+                            loadVariants(settings.projectId)
+                            updateLanguageListForProject()
                         } else {
-                            languageMap = allLanguages.associate { it.name to it.code }
-                            mySettingsComponent?.updateLanguageList(allLanguages.map { it.name })
-                            
-                            val langName = allLanguages.find { it.code == settings.selectedLanguage }?.name
-                            if (langName != null) {
-                                mySettingsComponent?.language = langName
+                            mySettingsComponent?.filterLanguages(emptyList())
+                            if (settings.selectedLanguage.isNotEmpty()) {
+                                mySettingsComponent?.language = settings.selectedLanguage
                             }
                         }
                     } else {
                         mySettingsComponent?.updateProjectList(emptyList())
                         mySettingsComponent?.updateLanguageList(emptyList())
                     }
+                    isRestoringState = false
                 }
             }
         })
-
-        mySettingsComponent?.setOnProjectSelected { projectName: String ->
-            val projectCode = projectMap[projectName]
-            if (projectCode != null) {
-                loadVariants(projectCode)
-                updateLanguageListForProject(projectCode)
-            }
-        }
     }
 
     private fun loadVariants(projectCode: String) {
+        val wasRestoring = isRestoringState
+        isRestoringState = true
         ApplicationManager.getApplication().invokeLater {
             mySettingsComponent?.setVariantsLoading(true)
         }
@@ -159,40 +146,31 @@ class I18nConfigurable(private val project: Project) : Configurable {
                         // 过滤掉已经在 releases 列表中的 variantId
                         val unstableVariants = variants.filter { it.variantId !in releasedVariantIds }
                         
-                        variantMap = unstableVariants.associate { it.variantName to it.variantId }
-                        mySettingsComponent?.updateVariantList(unstableVariants.map { it.variantName })
+                        mySettingsComponent?.updateVariantList(unstableVariants.map { I18nOption(it.variantName, it.variantId) })
                         
                         val settings = I18nSettingsState.getInstance(project).state
-                        val variantName = unstableVariants.find { it.variantId == settings.variantId }?.variantName
-                        if (variantName != null) {
-                            mySettingsComponent?.variantId = variantName
+                        if (unstableVariants.any { it.variantId == settings.variantId }) {
+                            mySettingsComponent?.variantId = settings.variantId
                         }
                     } else {
                         mySettingsComponent?.updateVariantList(emptyList())
                     }
+                    isRestoringState = wasRestoring
                 }
             }
         })
     }
 
-    private fun updateLanguageListForProject(projectCode: String) {
-        val selectedProject = allProjects.find { it.code == projectCode }
+    private fun updateLanguageListForProject() {
+        val selectedProject = mySettingsComponent?.selectedProjectOption?.project
         val supportedLanguageCodes = selectedProject?.languages ?: emptyList()
 
-        val filteredLanguages = if (supportedLanguageCodes.isEmpty()) {
-            allLanguages
-        } else {
-            allLanguages.filter { it.code in supportedLanguageCodes }
-        }
-
-        languageMap = filteredLanguages.associate { it.name to it.code }
-        mySettingsComponent?.updateLanguageList(filteredLanguages.map { it.name })
+        mySettingsComponent?.filterLanguages(supportedLanguageCodes)
 
         // 尝试恢复之前选中的语言，如果还在列表里的话
         val settings = I18nSettingsState.getInstance(project).state
-        val currentLangName = filteredLanguages.find { it.code == settings.selectedLanguage }?.name
-        if (currentLangName != null) {
-            mySettingsComponent?.language = currentLangName
+        if (settings.selectedLanguage.isNotEmpty()) {
+            mySettingsComponent?.language = settings.selectedLanguage
         }
     }
 
@@ -210,22 +188,19 @@ class I18nConfigurable(private val project: Project) : Configurable {
 
     override fun isModified(): Boolean {
         val settings = I18nSettingsState.getInstance(project).state
-        val currentProjCode = projectMap[mySettingsComponent!!.projectId] ?: mySettingsComponent!!.projectId
-        val currentVarId = variantMap[mySettingsComponent!!.variantId] ?: mySettingsComponent!!.variantId
-        val currentLangCode = languageMap[mySettingsComponent!!.language] ?: mySettingsComponent!!.language
         
-        return currentProjCode != settings.projectId ||
-                currentVarId != settings.variantId ||
-                currentLangCode != settings.selectedLanguage ||
+        return mySettingsComponent!!.projectId != settings.projectId ||
+                mySettingsComponent!!.variantId != settings.variantId ||
+                mySettingsComponent!!.language != settings.selectedLanguage ||
                 mySettingsComponent!!.similarityThreshold != settings.similarityThreshold
     }
 
     override fun apply() {
         val settings = I18nSettingsState.getInstance(project).state
         
-        settings.projectId = projectMap[mySettingsComponent!!.projectId] ?: settings.projectId
-        settings.variantId = variantMap[mySettingsComponent!!.variantId] ?: settings.variantId
-        settings.selectedLanguage = languageMap[mySettingsComponent!!.language] ?: settings.selectedLanguage
+        settings.projectId = mySettingsComponent!!.projectId
+        settings.variantId = mySettingsComponent!!.variantId
+        settings.selectedLanguage = mySettingsComponent!!.language
         settings.similarityThreshold = mySettingsComponent!!.similarityThreshold
         
         // 保存配置后触发同步
