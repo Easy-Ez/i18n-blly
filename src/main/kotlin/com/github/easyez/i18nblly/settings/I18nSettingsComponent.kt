@@ -2,12 +2,15 @@ package com.github.easyez.i18nblly.settings
 
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.ComboboxSpeedSearch
+import com.intellij.ui.JBIntSpinner
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.UIUtil
 import java.awt.FlowLayout
 import javax.swing.JButton
 import javax.swing.JPanel
+import javax.swing.JSpinner
+import javax.swing.text.NumberFormatter
 
 class I18nSettingsComponent {
     val panel: JPanel
@@ -17,6 +20,7 @@ class I18nSettingsComponent {
     private val loginStatusLabel = JBLabel("未登录")
     private val loginButton = JButton("登录")
     private val logoutButton = JButton("退出登录")
+    private val thresholdSpinner = JBIntSpinner(60, 0, 100)
 
     init {
         // 登录状态行：将 Label 和控件都放入同一个 Panel，这样就不会被 FormBuilder 的第一列撑开宽度
@@ -42,12 +46,21 @@ class I18nSettingsComponent {
         languageCombo.isEditable = false
         ComboboxSpeedSearch.installSpeedSearch(languageCombo) { it }
 
+        // 限制 thresholdSpinner 仅允许输入数字，并设置列宽
+        (thresholdSpinner.editor as? JSpinner.NumberEditor)?.textField?.let {
+            val formatter = it.formatter as? NumberFormatter
+            formatter?.allowsInvalid = false // 禁止输入无效字符（非数字或超出范围）
+            it.columns = 3
+        }
+
         panel = FormBuilder.createFormBuilder()
             .addComponent(loginRowPanel) // 使用 addComponent 而不是 addLabeledComponent，从而跳过第一列的对齐
             .addSeparator()
             .addLabeledComponent(JBLabel("选择项目 (Project): "), projectCombo)
             .addLabeledComponent(JBLabel("选择变体 (Variant): "), variantCombo)
             .addLabeledComponent(JBLabel("默认显示语言: "), languageCombo)
+            .addLabeledComponent(JBLabel("搜索匹配阈值 (%): "), thresholdSpinner)
+            .addTooltip("设置搜索文案时的模糊匹配精度。值越高越精准。")
             .addComponentFillVertically(JPanel(), 0)
             .panel
     }
@@ -63,6 +76,10 @@ class I18nSettingsComponent {
     var language: String
         get() = languageCombo.item ?: ""
         set(value) { languageCombo.item = value }
+
+    var similarityThreshold: Int
+        get() = thresholdSpinner.number
+        set(value) { thresholdSpinner.number = value }
 
     fun setLoginStatus(isLoggedIn: Boolean) {
         if (isLoggedIn) {

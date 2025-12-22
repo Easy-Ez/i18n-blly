@@ -216,7 +216,8 @@ class I18nConfigurable(private val project: Project) : Configurable {
         
         return currentProjCode != settings.projectId ||
                 currentVarId != settings.variantId ||
-                currentLangCode != settings.selectedLanguage
+                currentLangCode != settings.selectedLanguage ||
+                mySettingsComponent!!.similarityThreshold != settings.similarityThreshold
     }
 
     override fun apply() {
@@ -225,6 +226,7 @@ class I18nConfigurable(private val project: Project) : Configurable {
         settings.projectId = projectMap[mySettingsComponent!!.projectId] ?: settings.projectId
         settings.variantId = variantMap[mySettingsComponent!!.variantId] ?: settings.variantId
         settings.selectedLanguage = languageMap[mySettingsComponent!!.language] ?: settings.selectedLanguage
+        settings.similarityThreshold = mySettingsComponent!!.similarityThreshold
         
         // 保存配置后触发同步
         ProgressManager.getInstance().run(object : Task.Backgroundable(project, "Syncing Translations...") {
@@ -236,6 +238,7 @@ class I18nConfigurable(private val project: Project) : Configurable {
 
     override fun reset() {
         val settings = I18nSettingsState.getInstance(project).state
+        mySettingsComponent?.similarityThreshold = settings.similarityThreshold
         // 这里 reset 比较复杂，因为需要异步加载完列表才能选中
         // 简便起见，我们在 loadOptions 中已经处理了初始选中
     }

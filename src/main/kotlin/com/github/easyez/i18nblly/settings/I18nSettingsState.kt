@@ -17,6 +17,7 @@ class I18nSettingsState : PersistentStateComponent<I18nSettingsState.State> {
         var projectId: String = ""
         var variantId: String = ""
         var selectedLanguage: String = "zh-CN"
+        var similarityThreshold: Int = 60
     }
 
     private var myState = State()
