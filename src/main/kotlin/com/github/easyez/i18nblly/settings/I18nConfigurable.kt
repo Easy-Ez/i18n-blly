@@ -199,7 +199,9 @@ class I18nConfigurable(private val project: Project) : Configurable {
         val settings = I18nSettingsState.getInstance(project).state
         
         settings.projectId = mySettingsComponent!!.projectId
+        settings.projectName = mySettingsComponent!!.projectName
         settings.variantId = mySettingsComponent!!.variantId
+        settings.variantName = mySettingsComponent!!.variantName
         settings.selectedLanguage = mySettingsComponent!!.language
         settings.similarityThreshold = mySettingsComponent!!.similarityThreshold
         
