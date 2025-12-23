@@ -32,6 +32,13 @@ object I18nClient {
         return makeRequest(url, ResourceResponse::class.java)
     }
 
+    fun createResource(variantId: String, key: String, content: String, languageCode: String): Boolean {
+        // TODO: Implement actual API call once curl/spec is provided
+        // Example: POST /variants/{variantId}/resources
+        println("API Placeholder: Creating resource $key in $variantId for $languageCode with content: $content")
+        return true
+    }
+
     private fun <T> makeRequest(url: String, responseClass: Class<T>): T? {
         val token = CredentialManager.getAccessToken() ?: return null
         val request = Request.Builder()
