@@ -29,14 +29,11 @@
         <searchEverywhereContributor implementation="com.github.easyez.i18nblly.search.I18nSearchEverywhereContributorFactory"/>
     </extensions>
     <actions>
-        <group id="I18nPlugin.TopMenu" text="I18n Tools" description="I18n helper tools" popup="true">
-            <add-to-group group-id="MainMenu" anchor="last"/>
-
-            <action id="I18nPlugin.Sync"
-                    class="com.github.easyez.i18nblly.actions.SyncI18nAction"
-                    text="Sync Translations"
-                    description="Download translation json from server">
-            </action>
-        </group>
+        <action id="I18nPlugin.ExtractI18n"
+                class="com.github.easyez.i18nblly.actions.ExtractI18nAction"
+                text="Extract to I18n"
+                description="Extract string to i18n resource">
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+        </action>
     </actions>
 </idea-plugin>
