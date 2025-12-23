@@ -1,6 +1,7 @@
 package com.github.easyez.i18nblly.manager
 
 import com.github.easyez.i18nblly.client.I18nClient
+import com.github.easyez.i18nblly.client.ResourceResult
 import com.github.easyez.i18nblly.settings.I18nSettingsState
 import com.google.gson.GsonBuilder
 import com.intellij.openapi.components.Service
@@ -8,6 +9,10 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.io.FileUtil
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 @Service(Service.Level.PROJECT)
 class TranslationManager(private val project: Project) {
@@ -28,39 +33,57 @@ class TranslationManager(private val project: Project) {
         indicator?.text = "Syncing Translations..."
         indicator?.isIndeterminate = false
 
-        val allTranslations = mutableMapOf<String, MutableMap<String, String>>()
-        var currentPage = 1
-        var syncSuccess = false
+        val allTranslations = ConcurrentHashMap<String, ConcurrentHashMap<String, String>>()
+        
+        // 1. 获取第一页以确定总页数
+        indicator?.text = "Syncing Translations: Fetching page 1..."
+        val firstResponse = I18nClient.getResources(variantId, page = 1, limit = 100, languages = listOf(selectedLanguage)) ?: return
+        val data = firstResponse.data
+        val total = data.pagination.total
+        val limit = data.pagination.limit
+        val totalPages = if (total > 0) (total + limit - 1) / limit else 1
+        
+        indicator?.fraction = 1.0 / totalPages
+        processResults(data.results, allTranslations)
 
-        while (true) {
-            indicator?.checkCanceled()
-            indicator?.text2 = "Fetching page $currentPage..."
-            
-            val response = I18nClient.getResources(variantId, page = currentPage, limit = 100, languages = listOf(selectedLanguage)) ?: break
-            syncSuccess = true
-            val data = response.data
-            
-            val total = data.pagination.total
-            val limit = data.pagination.limit
-            val totalPages = if (total > 0) (total + limit - 1) / limit else 1
-            indicator?.fraction = currentPage.toDouble() / totalPages
+        if (totalPages > 1) {
+            // 根据 CPU 核心数自动设置并行数量，最小 2，最大 8
+            val cores = Runtime.getRuntime().availableProcessors()
+            val threadCount = cores.coerceIn(2, 8)
+            val executor = Executors.newFixedThreadPool(threadCount)
+            val finishedPages = AtomicInteger(1)
 
-            data.results.forEach { result ->
-                val code = result.resource.code
-                result.translations.forEach { trans ->
-                    allTranslations.getOrPut(trans.languageCode) { mutableMapOf() }[code] = trans.content
+            try {
+                val futures = (2..totalPages).map { page ->
+                    CompletableFuture.runAsync({
+                        indicator?.checkCanceled()
+                        
+                        val response = I18nClient.getResources(variantId, page = page, limit = 100, languages = listOf(selectedLanguage))
+                        response?.data?.results?.let { processResults(it, allTranslations) }
+                        
+                        val done = finishedPages.incrementAndGet()
+                        indicator?.text = "Syncing Translations: $done/$totalPages pages finished"
+                        indicator?.fraction = done.toDouble() / totalPages
+                    }, executor)
                 }
+                CompletableFuture.allOf(*futures.toTypedArray()).join()
+            } finally {
+                executor.shutdown()
             }
-
-            if (!data.pagination.hasNextPage) break
-            currentPage++
         }
 
-        if (syncSuccess) {
-            indicator?.text2 = "Saving to cache..."
-            saveToCache(allTranslations)
-            // 优化：内存中仅保留当前选择的语言，减少内存占用
-            memoryCache = allTranslations
+        indicator?.text = "Syncing Translations: Saving to cache..."
+        saveToCache(allTranslations)
+        // 优化：内存中仅保留当前选择的语言，减少内存占用
+        memoryCache = allTranslations
+    }
+
+    private fun processResults(results: List<ResourceResult>, allTranslations: ConcurrentHashMap<String, ConcurrentHashMap<String, String>>) {
+        results.forEach { result ->
+            val code = result.resource.code
+            result.translations.forEach { trans ->
+                allTranslations.computeIfAbsent(trans.languageCode) { ConcurrentHashMap() }[code] = trans.content
+            }
         }
     }
 
