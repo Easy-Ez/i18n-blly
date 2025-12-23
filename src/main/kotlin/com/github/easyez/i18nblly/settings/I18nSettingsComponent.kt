@@ -89,6 +89,10 @@ class I18nSettingsComponent {
             }
         }
 
+    var projectName: String
+        get() = projectCombo.item?.label ?: ""
+        set(value) { /* handled by projectId */ }
+
     var variantId: String
         get() = variantCombo.item?.value ?: ""
         set(value) {
@@ -100,6 +104,10 @@ class I18nSettingsComponent {
                 }
             }
         }
+
+    var variantName: String
+        get() = variantCombo.item?.label ?: ""
+        set(value) { /* handled by variantId */ }
 
     var language: String
         get() = languageCombo.item?.value ?: ""

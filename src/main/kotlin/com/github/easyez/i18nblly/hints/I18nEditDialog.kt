@@ -51,8 +51,8 @@ class I18nEditDialog(
             }.resizableRow()
             
             collapsibleGroup("Context Details") {
-                row("Project ID:") { label(settings.projectId.ifEmpty { "Not set" }) }
-                row("Variant ID:") { label(settings.variantId.ifEmpty { "Not set" }) }
+                row("Project:") { label(settings.projectName.ifEmpty { "Not set" }) }
+                row("Variant:") { label(settings.variantName.ifEmpty { "Not set" }) }
             }.apply { expanded = true }
         }
     }
